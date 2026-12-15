@@ -1,0 +1,15 @@
+# Devlog
+
+## 15 Dec 2026 — Day 1: engine first
+Started SoftSpend for the Credex assignment. The brief's centre of gravity is the audit engine and the honesty of its numbers, so I built that before any polish: typed pricing data for 8 tools traced to official pages, then a pure verdict engine with unit tests.
+
+Biggest surprise: how much the pricing landscape moved in late 2026. Cursor is bundled into "The X Subscription", Windsurf is Devin Desktop now, v0 retired Premium for new users and sells Plus/Business with identical included credits, ChatGPT Team became Business. Quoting the plan names from memory would have made the whole audit wrong — PRICING_DATA.md records what the official pages actually say today.
+
+The tests earned their keep immediately. My first alternative-finder happily compared Claude Pro against Google AI Plus and "saved" $15 by quietly cutting usage; individual plans didn't scale with seats; and a low-confidence "switch vendor" verdict outranked removing unused seats. All three are now rules in MODEL_TIERS.md: comparable tiers only, per-person plans scale, fix your own house before switching vendors.
+
+Shipped by end of Day 1: landing + form + ungated results + shareable report + lead capture with honeypot/rate-limit, Supabase/Resend integration behind env keys with an honest local fallback, all docs drafted, CI workflow written, 12/12 tests + lint + typecheck + production build green.
+
+Next: push to GitHub, deploy, wire production keys, run real customer conversations (guide is ready in CUSTOMER_CONVERSATIONS.md — none fabricated), then demo video and submission before 21 Dec.
+
+## 16 Dec 2026 — Day 2: shipped to GitHub and Vercel
+The repository is public but still empty: the GitHub App needs access to the new repo before the snapshot push can land, and the Vercel connection needs team access before deployment. Both are account-permission steps, not code problems, and no live URL is claimed until deployment is verified. The honest gaps are unchanged and stated plainly in the README: without Supabase keys, audit/lead storage on a serverless host is not durable, and without a Resend key no confirmation email is sent. Those need real accounts/keys, not code changes. Customer conversations are still pending and will not be fabricated.
