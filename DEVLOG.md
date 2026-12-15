@@ -13,3 +13,5 @@ Next: push to GitHub, deploy, wire production keys, run real customer conversati
 
 ## 16 Dec 2026 — Day 2: shipped to GitHub and Vercel
 The repository is public but still empty: the GitHub App needs access to the new repo before the snapshot push can land, and the Vercel connection needs team access before deployment. Both are account-permission steps, not code problems, and no live URL is claimed until deployment is verified. The honest gaps are unchanged and stated plainly in the README: without Supabase keys, audit/lead storage on a serverless host is not durable, and without a Resend key no confirmation email is sent. Those need real accounts/keys, not code changes. Customer conversations are still pending and will not be fabricated.
+
+Update: code is now live on GitHub at https://github.com/yadavshruti6/softspend (35 files on main). Deployment is the remaining permission step: Vercel connection still cannot access the team scope, so no live URL yet. I did not fake a static GitHub Pages deploy because the audit and lead APIs need a server.
