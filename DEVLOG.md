@@ -18,3 +18,5 @@ Update: code is now live on GitHub at https://github.com/yadavshruti6/softspend 
 
 ## 17 Dec 2026 — Day 3: verified, waiting on deployment access
 Quiet day by design: the brief rewards a real multi-day history, not a last-night dump, so today was verification. Tests 12/12, lint and typecheck clean, nothing in the engine needed touching. The two honest blockers are unchanged and both are permissions, not code: Vercel team access for the deployment, and the CI workflow file that has to go up through the GitHub web UI. Customer conversations are still to run — the guide and template are ready, and I would rather submit with three real ones than invent any. Next: deploy the moment team access lands, then conversations, pricing re-check, demo video, submit before 21 Dec 23:59 IST.
+
+Day 4 (18 Dec): gate green again, including production build. The product is not the bottleneck — permissions and real-world inputs are. I won't invent a deployment, conversations, or metrics to make the log look better; the moment team access and keys land, deployment and the live lead test happen the same day.
