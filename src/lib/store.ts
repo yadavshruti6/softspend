@@ -1,6 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { AuditResult, SpendInput } from "./audit";
+import type { OptimisationResult, WorkloadLine } from "./engine";
 
 /**
  * Storage adapter.
@@ -12,14 +12,16 @@ import type { AuditResult, SpendInput } from "./audit";
 export interface StoredAudit {
   id: string;
   createdAt: string;
-  inputs: SpendInput[];
-  result: AuditResult;
+  inputs: WorkloadLine[];
+  result: OptimisationResult;
 }
 export interface StoredLead {
   id: string;
   createdAt: string;
   email: string;
   company?: string;
+  role?: string;
+  spendBand?: string;
   auditId?: string;
   emailStatus: "sent" | "skipped-no-key" | "failed";
 }
@@ -87,8 +89,8 @@ export async function getAudit(id: string): Promise<StoredAudit | null> {
     return {
       id: String(row.id),
       createdAt: String(row.created_at),
-      inputs: row.inputs as SpendInput[],
-      result: row.result as AuditResult,
+      inputs: row.inputs as WorkloadLine[],
+      result: row.result as OptimisationResult,
     };
   }
   const items = await readJson<StoredAudit[]>("audits.json", []);
@@ -102,6 +104,8 @@ export async function saveLead(lead: StoredLead): Promise<void> {
       created_at: lead.createdAt,
       email: lead.email,
       company: lead.company ?? null,
+      role: lead.role ?? null,
+      spend_band: lead.spendBand ?? null,
       audit_id: lead.auditId ?? null,
       email_status: lead.emailStatus,
     });
@@ -125,10 +129,10 @@ export async function sendConfirmationEmail(
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: process.env.RESEND_FROM ?? "SoftSpend <onboarding@resend.dev>",
+        from: process.env.RESEND_FROM ?? "SoftSpend by Meterline <onboarding@resend.dev>",
         to: [email],
-        subject: "Your SoftSpend AI-spend audit",
-        text: `Thanks for using SoftSpend.${annualSavingsUsd !== undefined ? ` Your audit found up to $${annualSavingsUsd.toLocaleString()}/year in potential savings.` : ""}\n\nView your shareable report: ${link}\n\n— SoftSpend`,
+        subject: "Your SoftSpend LLM cost report",
+        text: `Thanks for using SoftSpend by Meterline.${annualSavingsUsd !== undefined ? ` Your report found up to $${annualSavingsUsd.toLocaleString()}/year in potential LLM API savings.` : ""}\n\nView your shareable report: ${link}\n\n— SoftSpend by Meterline`,
       }),
     });
     return res.ok ? "sent" : "failed";

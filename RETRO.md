@@ -1,20 +1,35 @@
 # Retrospective
 
-*Interim version written Day 1 (15 Dec 2026); will be completed after deployment, customer conversations and submission.*
+## Q1. What did you build, and what are you most proud of?
 
-## What went well so far
-- **Engine-first order.** Building the pure, tested verdict engine before UI meant the product's core claim (defensible savings) was verified before any pixels. The test suite caught three savings-inflating bugs on Day 1 that a demo would never have shown.
-- **Pricing research before code.** Discovering the late-2026 plan renames (Cursor/X Subscription, Windsurf/Devin Desktop, v0 Premium sunset, ChatGPT Business) before encoding data avoided building on stale plan names.
-- **Honest fallbacks.** Supabase/Resend integration is real code behind env keys, with the dev fallback explicitly labelled non-durable instead of silently pretending production behaviour.
+SoftSpend by Meterline is a free LLM API cost optimizer. A user describes their workload in plain English or enters it line by line — current model, requests per month, average input/output tokens, task type, quality requirement, repeated-prefix share and delayable share — across 17 models from six providers (OpenAI, Anthropic, Google, Mistral, DeepSeek and open-weight Llama via Together). A deterministic engine then prices five savings levers in a fixed order: downgrade to the cheapest model that clears a justified quality bar for the task, routing easy requests to a small model, prompt caching at the provider's published cache rate, batch pricing on the delayable share, and Meterline's 20% committed-capacity discount. Results show current versus optimised spend, annual savings, a per-line reason, top-3 model options per line, and a lever chart, with a shareable report URL and dynamic OG image.
 
-## What was harder than expected
-- **Comparable-tier logic.** "Cheaper alternative" is easy to say and easy to fake. Defining tiers, billing models and same-allowance pairs (MODEL_TIERS.md) took more design than the rest of the engine combined.
-- **Credit-based pricing.** v0, Lovable, Copilot and Windsurf Teams don't sell simple seats; modelling them as list-price comparisons with overage flags is defensible but coarse.
+What I am most proud of is the honesty machinery. Levers apply sequentially to the remaining cost, so savings telescope and cannot double-count — and a test proves the levers sum to the total. Where a provider publishes no cache or batch rate, the lever is exactly $0 with the reason shown, instead of an assumed discount. If savings come out under $50 a month, the product says "you're already running lean" and offers price-drop alerts rather than inventing savings. Every price traces to an official pricing page checked on 19 Dec 2026, including uncomfortable details like a Gemini price that doubles on 1 Jan 2027.
 
-## What I'd do differently / next
-- Re-verify every price directly on the official page in a browser before submission day, and date-stamp any change in PRICING_DATA.md.
-- Add API-route and end-to-end tests once deployed.
-- Talk to customers earlier — the interview guide exists, but findings (not the guide) are what should shape the monitoring upsell.
+## Q2. What was the hardest part?
 
-## Final section — to complete before 21 Dec 2026
-- Deployment outcome, customer-conversation findings, demo-video notes, and what the finished product still lacks.
+The hardest part was not the code; it was that for the first five days I built the wrong product. The original build was an AI-tool subscription audit — Cursor and ChatGPT seats — complete with its own pricing research, engine, tests and docs. It was only when the original Credex brief PDF was re-read on 19 Dec, two days before the deadline, that it became clear the only required project is an LLM API cost optimizer for the fictional Meterline. Pivoting under deadline pressure meant deciding what to keep (the Next.js scaffold, lead capture, shareable report, storage adapter, test discipline) and what to throw away (the entire audit engine and its pricing dataset), then re-verifying 17 models' prices from official pages, designing quality tiers I could defend, and rewriting every document — without fabricating the parts that could not be redone in time, like customer conversations or a demo video.
+
+The second-hardest part was pricing verification itself. Provider pages are JavaScript-heavy, several do not render their tables in a text fetch, and the details matter: cache-write fees, long-context rate tiers, introductory pricing with an expiry date, a provider that publishes no batch API at all. Getting a number from a secondary source and presenting it as verified would have been easy and wrong; the Together Llama rows are explicitly marked medium-confidence for exactly this reason.
+
+## Q3. What would you do differently, and what is next?
+
+First, I would re-read the brief before writing any code, and keep re-reading it at every milestone. The subscription-audit build was not wasted — the scaffold, lead capture and shareable-report machinery all survived the pivot — but five days of pricing research and engine work were thrown away because an assumption about the assignment was never checked against the source document. That is the single most expensive mistake in this project, and it was entirely avoidable.
+
+Second, I would start customer conversations on day one, in parallel with building, instead of leaving them until after deployment. As of submission they are still pending, which means the quality bars, routing shares and lead-form fields are reasoned assumptions rather than validated ones. The interview guide is written and the target list is defined, but a guide is not evidence.
+
+Next steps, in order: unblock deployment (a Vercel team-access grant is pending) and verify the production lead/report path with real Supabase and Resend keys; upload the CI workflow file to GitHub via the web UI; run the 3–5 customer conversations and revise quality bars from what users actually say; record screenshots and the demo video against the live site; add an LLM API key for intake and build a small labelled eval set before claiming extraction quality; and re-verify pricing monthly, starting with the Gemini 3.8 Flash increase on 1 Jan 2027.
+
+## Q4. How did you use AI tools, and what mistakes did you catch?
+
+I used an AI coding agent (Muse) extensively and openly, as the brief allows: it researched provider pricing, wrote most of the code, tests and documentation, and ran the verification gates, while I directed the product decisions, supplied the brief, and reviewed outputs. The in-product LLM feature is separate and disclosed in PROMPTS.md with its full prompt and schema; notably, no LLM API key is configured, so intake currently runs a deterministic local parser that labels itself, and the LLM prompt has never been exercised live — claiming otherwise would be fabrication.
+
+The biggest AI-assisted mistake was the original product misread: the first build implemented an AI-subscription audit instead of the brief's LLM cost optimizer, and five days of otherwise careful work rested on that wrong premise. It was caught only by re-reading the original PDF on 19 Dec, after which the product was pivoted the same day. Smaller mistakes caught by tests and smoke checks along the way: an early engine version manufactured savings by comparing incomparable plan tiers, a seat-count scaling bug, a low-confidence recommendation ranking bug, a parser that split continuation sentences into phantom workload lines, a percentage regex that missed natural phrasing and silently defaulted a share, and an OG-image route that failed at runtime with a Satori layout error. Each is recorded in BUILD_LOG.md or PROMPTS.md. The pattern I take from this: AI output is fast and usually plausible, so the human job is verification — re-reading source documents, tracing prices to official pages, and writing tests that would fail if the numbers were invented.
+
+## Q5. What did you learn?
+
+Three lessons stand out. First, verify the premise before optimising the execution. Tests, lint, typecheck and a production build were all green for a product the brief never asked for; engineering quality cannot rescue a wrong problem statement. Reading the source document carefully is not bureaucracy, it is the highest-leverage hour in the project.
+
+Second, in a savings product, trust is the feature. The tempting version of this tool assumes every provider offers caching and batch discounts, adds independent percentage claims together, and always finds a dramatic number. The version I built does the opposite: sequential levers that telescope, $0 levers with reasons where no rate is published, an explicit "you're already lean" verdict under $50 a month, medium-confidence labels where verification was incomplete, and prices traced to official pages with dates. That restraint is what would make a founder forward the report to their finance lead.
+
+Third, honest status beats polished status. This submission is not deployed yet, has zero customer conversations, and has no demo video — and says so in the README instead of implying otherwise. Documenting blockers precisely (a Vercel team grant, a CI file that needs web-UI upload, a missing LLM key) turned out to be more useful than any amount of confident prose, because each blocker has an exact next step attached. If I keep one habit from this assignment, it is writing down what is not true yet, in the same file as what is.

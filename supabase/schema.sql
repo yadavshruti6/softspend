@@ -16,3 +16,6 @@ create table if not exists public.leads (
 alter table public.audits enable row level security;
 alter table public.leads enable row level security;
 -- No public policies: all access goes through the server with the service-role key.
+-- 19 Dec 2026 pivot: lead role + monthly LLM spend band.
+alter table public.leads add column if not exists role text;
+alter table public.leads add column if not exists spend_band text;

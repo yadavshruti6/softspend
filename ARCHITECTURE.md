@@ -1,40 +1,50 @@
 # Architecture
 
 ## Stack
-- **Next.js (App Router) + React + TypeScript** — one codebase for landing, form, results, shareable report and API routes.
+- **Next.js (App Router) + React + TypeScript** — landing, intake, workload form, results, shareable report and API routes in one codebase.
 - **Tailwind CSS v4** — utility styling, no component library.
-- **Vitest** — unit tests for the audit engine.
-- **Supabase (Postgres via PostgREST)** — production storage for audits and leads, accessed server-side with the service-role key (no client keys, RLS on, no public policies).
-- **Resend** — transactional confirmation email.
-- **Vercel** — deployment target. **GitHub Actions** — CI (lint, typecheck, tests, build).
+- **Vitest** — unit tests for the cost engine and intake validation/parser.
+- **Supabase (Postgres via PostgREST)** — production storage for reports and leads, server-side service-role key only (RLS on, no public policies). Without keys, a local JSON fallback under `.data/` is used and labelled non-durable.
+- **Resend** — transactional confirmation email when configured.
+- **Vercel** — deployment target (not yet deployed; team-access grant pending). **GitHub Actions** — CI (lint, typecheck, tests, build).
 
 ## Data flow
 ```
-Browser ── POST /api/audits {inputs[]} ──▶ validate ──▶ auditAll() ──▶ store audit (id)
-   ▲                                                                    │
-   └────────────── {id, result} ◀───────────────────────────────────────┘
-Browser ── GET /audit/<id> ──▶ getAudit(id) ──▶ server-rendered report + OG metadata
-Browser ── POST /api/leads {email, company, auditId, website(honeypot)}
-              ──▶ rate limit ──▶ honeypot check ──▶ Resend email ──▶ store lead
+Browser ── POST /api/intake {text} ──▶ rate limit ──▶ LLM (only if key set,
+   ▲                                     │              budget-capped) or
+   │                                     │              deterministic local parser
+   └──── {lines, source, message} ◀──────┘   (schema-validated either way)
+        user reviews/edits lines (inferred fields marked)
+Browser ── POST /api/audits {inputs[]} ──▶ validate ──▶ optimiseAll() ──▶ store report (id)
+   ▲                                                                          │
+   └──────────────────── {id, result} ◀───────────────────────────────────────┘
+Browser ── GET /audit/<id> ──▶ getAudit(id) ──▶ server-rendered report + OG/Twitter metadata
+Browser ── GET /audit/<id>/opengraph-image ──▶ dynamic PNG with savings figure
+Browser ── POST /api/leads {email, company, role, spendBand, auditId, website(honeypot)}
+              ──▶ rate limit ──▶ honeypot ──▶ Resend email ──▶ store lead
 ```
 
-## Key modules
-- `src/lib/pricing.ts` — typed pricing catalogue for 8 tools (plans, billing model, usage tier, official source URL). Single source of truth; traced in PRICING_DATA.md.
-- `src/lib/audit.ts` — pure audit engine. `validateInput`, `auditTool`, `auditAll`. No I/O, fully deterministic, unit-tested. Candidate-verdict generation + confidence-weighted selection; one headline verdict per tool so savings never double-count; duplicate-tool consolidation surfaced as notes, not counted savings.
-- `src/lib/store.ts` — storage adapter: Supabase REST when keys exist, local JSON under `.data/` otherwise (dev only, documented as non-durable). Also owns the Resend confirmation-email call with an honest `skipped-no-key` status.
-- `src/app/page.tsx` — landing + multi-tool spend form + inline results + lead form.
-- `src/app/audit/[id]/page.tsx` — shareable report, `generateMetadata` for OG/Twitter cards including the savings figure.
-- `src/components/Results.tsx`, `src/components/LeadForm.tsx` — shared result rendering and lead capture (honeypot field included).
+## Modules
+- `src/lib/models.ts` — catalogue: 17 models, 6 providers, prices, cache/batch availability, capability scores, task/quality bars, routing shares. Single source of truth; PRICING_SOURCES.md and MODEL_TIERS.md document it.
+- `src/lib/engine.ts` — pure deterministic cost engine. No I/O, no LLM. Lever order: downgrade → routing → caching → batch → Meterline 20%, each applied to the remaining cost so savings telescope (sum of levers = total savings; proven by test).
+- `src/lib/intake.ts` — intake prompt, JSON schema, strict output validation, deterministic local parser with inferred-field marking.
+- `src/lib/store.ts` — storage adapter (Supabase or local JSON) + Resend email. Reports store only workload inputs + result, never email/company, so share URLs cannot leak lead data.
+- `src/app/page.tsx` — landing + intake + workload editor (localStorage persistence) + results + share link + lead form.
+- `src/components/Results.tsx` — headline, verdict banners, lever chart (CSS bars), per-line breakdown, top-3 options table.
+- `src/app/audit/[id]/` — shareable report page + `opengraph-image.tsx` (dynamic OG image via `next/og`).
 
-## Design decisions
-- **Engine first, UI second.** The verdict logic is the product; it is pure and tested before any styling concerns.
-- **Comparable-tier alternatives only.** A cheaper alternative must be in the same category (coding / general / builder), serve the stated use case, and sit at or above the current plan's usage tier — otherwise the "saving" is manufactured by comparing a pro tier to an entry tier.
-- **Confidence is explicit.** Seat math and published annual discounts are high confidence; same-allowance downgrades and overage flags are medium; vendor switches and top-tier trials are low and never headline over a higher-confidence fix.
-- **No email gate on results.** Lead capture is only for the emailed full report, per the brief and because gating destroys trust in a savings claim.
-- **Honest fallbacks.** Without Supabase/Resend keys the app still runs end-to-end locally and reports exactly which production step was skipped, instead of pretending.
-- **Abuse protection.** Honeypot field + in-memory per-IP rate limit on lead submission; input validation and a 20-tool cap on audits; audit IDs are unguessable UUID fragments.
+## Key decisions
+- **Deterministic engine, LLM only at the edges.** Money math must be auditable and reproducible; an LLM is used (optionally) only to turn prose into structured inputs, and its output is schema-validated and user-reviewed before any calculation. The tool works fully with AI off.
+- **No double-counting by construction.** Levers are sequential transformations of one cost figure, not independent percentage claims added together.
+- **$0 levers with reasons.** Where a provider publishes no cache/batch rate, the lever is zero and the report says why — the alternative (assuming a discount) is how savings tools lose trust.
+- **Ungated results.** Email is asked only for the full report / price-drop alerts, after value is shown.
+- **Honest-low verdict.** Under $50/month of savings, the product says so and offers price-drop alerts instead of pushing a migration.
 
-## Known limitations
-- In-memory rate limiting resets per serverless instance; production hardening would move it to the database or edge middleware.
-- Credit consumption is modelled as list-price comparison, not per-token simulation.
-- Pricing is a dated snapshot (15 Dec 2026), not a live feed.
+## Abuse & cost controls
+- Intake: 4,000-character input cap; 10 requests/hour/IP; LLM path only with `INTAKE_LLM_API_KEY`, hard daily spend cap (`INTAKE_DAILY_BUDGET_USD`, default $1/day, estimated pre-flight), 15s timeout, schema validation, local-parser fallback on any failure.
+- Leads: honeypot field, 5 submissions/10 min/IP, strict email validation, length caps, spend-band allowlist.
+- Audits: 1–20 lines, full numeric/enum validation server-side.
+- Rate limits and the spend cap are in-memory (per server instance) — adequate for an MVP, documented as such; a shared store (e.g. Upstash) is the production upgrade.
+
+## Environment variables
+See `.env.example`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `RESEND_FROM`, `NEXT_PUBLIC_SITE_URL`, optional `INTAKE_LLM_API_KEY` / `INTAKE_LLM_BASE_URL` / `INTAKE_LLM_MODEL` / `INTAKE_DAILY_BUDGET_USD`. No secrets are committed.

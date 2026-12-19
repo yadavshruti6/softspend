@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { getAudit, saveLead, sendConfirmationEmail } from "@/lib/store";
 
-/** Simple in-memory rate limit: 5 lead submissions per IP per 10 minutes. */
+/**
+ * Lead capture abuse protection: honeypot field + per-IP rate limit
+ * (5 submissions / 10 minutes, in-memory per instance) + strict email
+ * validation + length caps on every free-text field. See ARCHITECTURE.md.
+ */
 const hits = new Map<string, number[]>();
 function rateLimited(ip: string): boolean {
   const now = Date.now();
@@ -13,13 +17,21 @@ function rateLimited(ip: string): boolean {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const SPEND_BANDS = ["under-500", "500-2000", "2000-10000", "10000-50000", "over-50000", "not-sure"];
 
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (rateLimited(ip)) {
     return NextResponse.json({ error: "Too many requests — please try again in a few minutes." }, { status: 429 });
   }
-  let body: { email?: string; company?: string; auditId?: string; website?: string };
+  let body: {
+    email?: string;
+    company?: string;
+    role?: string;
+    spendBand?: string;
+    auditId?: string;
+    website?: string;
+  };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -38,6 +50,8 @@ export async function POST(request: Request) {
     createdAt: new Date().toISOString(),
     email,
     company: body.company?.slice(0, 120),
+    role: body.role?.slice(0, 80),
+    spendBand: body.spendBand && SPEND_BANDS.includes(body.spendBand) ? body.spendBand : undefined,
     auditId: body.auditId,
     emailStatus,
   });

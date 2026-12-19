@@ -1,38 +1,38 @@
 # Landing Copy
 
-The live page copy, kept here so it can be reviewed and A/B tested without reading JSX.
+The live page copy, kept here so it can be reviewed and A/B tested without reading JSX. Meterline is the fictional company from the brief.
 
 ## Hero
-- Eyebrow: **Built for startups paying for AI tools**
-- H1: **Your team is probably overpaying for AI. Find out in 60 seconds.**
-- Sub: Enter what you pay for Cursor, ChatGPT, Claude, Copilot and more. SoftSpend checks every plan against current list prices and shows exactly where the overspend is — free, no email required.
-- CTA: **Audit my AI spend — free**
+- Eyebrow: **SoftSpend by Meterline**
+- H1: **How much is your LLM bill overpaying?**
+- Sub: Describe your LLM API workload — or enter it line by line — and see what you'd pay with the right model, routing, prompt caching, batch pricing and Meterline's 20% committed-capacity discount. Free, no email needed to see results.
+- Trust line: Prices checked against official provider pages on 19 Dec 2026 · OpenAI, Anthropic, Google, Mistral, DeepSeek and open-weight Llama · Every lever shown separately, nothing double-counted.
 
-## Trust points (honest, no fake social proof)
-- **Real list prices** — Every plan price is traced to the vendor's official pricing page, checked 15 Dec 2026.
-- **No email gate** — See your full per-tool breakdown instantly. Email is only for the downloadable report.
-- **Honest verdicts** — If you're on the right plan, we say so. Savings are never double-counted.
+## Plain-English intake
+- H2: **Describe your workload in plain English**
+- Helper: We'll turn it into editable workload lines below. Anything we had to guess is marked "inferred — check". Prefer typing numbers? Skip this and use the form — it works without AI.
+- CTA: **Extract workload lines** · secondary: **Try an example**
+- Honesty label (local parser): "Parsed locally without AI (deterministic keyword parser — no LLM key is configured on this deployment). Fields marked inferred are guesses: please review and edit every line before calculating."
 
-Deliberately absent: customer logos, testimonials, user counts, savings totals. SoftSpend has none yet, and inventing them would undermine the one thing the product sells — trustworthy numbers.
+## Workload form
+- H2: **Your workload lines**
+- Per line: label, current model (grouped by provider, with $/1M in/out), task type, quality requirement, requests/month, avg input/output tokens, repeated-prefix share %, delayable-up-to-24h %.
+- CTAs: **+ Add workload line** · **Calculate my savings**
 
-## Form section
-- H2: **1. Enter your AI spend**
-- Helper: One row per tool. The example below is editable — replace it with your real numbers.
-- CTA: **Run free audit (N tools, $X/mo)**
+## Results
+- Headline: **Current vs optimised LLM API spend — $X/mo → $Y/mo. Save $Z/month · $W/year · P% of current spend**
+- Lever chart: **Where the savings come from** — "Levers apply in order — downgrade, routing, caching, batch, then Meterline — each on the cost left by the previous one, so nothing is double-counted."
+- Per line: one-sentence reason, now → optimised, top-3 model options (price, tier, trade-off), $0-lever explanations where a provider publishes no cache/batch rate.
+- **>$1,000/mo savings:** "You're leaving over $X/month on the table — Meterline can capture it" + committed-capacity explanation + full-report lead form.
+- **<$50/mo savings:** "Honestly? You're already running lean." + "We won't invent savings that aren't there." + price-drop alert signup.
+- Share: **Share this report** — "The shared page shows only the workload and savings — never your email or company."
 
-## Results section
-- H2: **2. Your results**
-- Summary card: **Potential savings found — $X/mo ($Y/year · Z% of current spend)**
-- Lead capture: **Get the full report by email** — Your results above are free and ungated. Leave a work email and we'll send the full report with next steps.
-- Next step: Act on the high-confidence items first (unused seats and annual billing), then trial any downgrade for one month before cancelling the higher tier.
+## Lead capture
+- Report variant: **Get the full report by email** — work email, company (optional), role (optional), monthly LLM spend band.
+- Price-drop variant: **Get price-drop alerts** — "we'll alert you when model prices drop or a cheaper option clears your quality bar."
 
-## FAQ
-1. **Is SoftSpend really free?** Yes. The audit and per-tool breakdown are free with no email gate. We only ask for an email if you want the full report sent to you.
-2. **Where do the prices come from?** Each plan price is taken from the vendor's official pricing page and re-checked on 15 Dec 2026. The source for every number is listed in our pricing data document in the public repo.
-3. **Will you tell me to switch tools?** Only when a like-for-like alternative is materially cheaper for your use case, and always flagged as low confidence until you validate feature fit. Downgrades and unused seats come first.
-4. **What if I'm already on the right plan?** We say so. A verdict of "right plan" with $0 savings is a valid — and common — result.
+## How-it-works section
+Five numbered levers (downgrade, routing, caching, batch, Meterline) with one line each, closing: "Each lever applies to the cost left by the previous one, so savings are never double-counted. If we find under $50/month, we'll say so instead of inventing savings."
 
-## Copy principles
-- Specific numbers over adjectives; every claim on the page is checkable in the repo.
-- Confidence language mirrors the engine ("high-confidence items first").
-- No urgency tricks, no fake scarcity, no pre-ticked anything.
+## Deliberately absent
+Customer logos, testimonials, user counts, aggregate savings claims. SoftSpend has none yet, and inventing them would undermine the one thing the product sells — trustworthy numbers.
